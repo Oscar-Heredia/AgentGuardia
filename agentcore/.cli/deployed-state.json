@@ -1,10 +1,10 @@
 {
   "targets": {
     "default": {
+      "stackArn": "arn:aws:cloudformation:us-east-1:403499235449:stack/AgentCore-AgentGuardia-default/111f6600-f3fa-11f1-8751-0e231f9a34b9",
       "resources": {
         "credentials": {}
-      },
-      "stackArn": "arn:aws:cloudformation:us-east-1:403499235449:stack/AgentCore-AgentGuardia-default/111f6600-f3fa-11f1-8751-0e231f9a34b9"
+      }
     }
   }
 }
