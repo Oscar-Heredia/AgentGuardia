@@ -6,7 +6,7 @@ Ante un síntoma como «los clientes no pueden pagar», el agente revisa el esta
 
 ![Arquitectura de AgentGuardia](docs/arquitectura.png)
 
-> Los cuatro microservicios (pagos, inventario, notificaciones y créditos) son **simulados**: sus datos están en [`app/agent/data/servicios.json`](app/agent/data/servicios.json), con un incidente preparado para que la demo sea reproducible. El agente, el modelo, la memoria y la infraestructura son reales. La sección [Hacia producción](#hacia-producción) explica qué cambia para usar servicios reales.
+> Los cuatro microservicios (pagos, inventario, notificaciones y créditos) son **simulados**: sus datos están en [`app/agent/data/servicios.json`](app/agent/data/servicios.json), con un incidente preparado para que la demo sea reproducible. El agente, el modelo, la memoria y la infraestructura son reales. Estoy trabajando en conectarlo a microservicios reales: ver [En desarrollo](#en-desarrollo-microservicios-reales).
 
 ## Contenido
 
@@ -19,6 +19,7 @@ Ante un síntoma como «los clientes no pueden pagar», el agente revisa el esta
 - [Observabilidad y costos](#observabilidad-y-costos)
 - [Pruebas](#pruebas)
 - [Hacia producción](#hacia-producción)
+- [En desarrollo: microservicios reales](#en-desarrollo-microservicios-reales)
 - [Documentación](#documentación)
 
 ## Demo en vivo
@@ -183,6 +184,24 @@ Probé el sistema de punta a punta contra la URL pública:
 | Pruebas manuales | pytest de las herramientas y evaluaciones automáticas de las respuestas |
 | `agentcore deploy` desde la terminal | CI/CD con GitHub Actions y OIDC |
 | Respuesta completa | Response streaming de Lambda o WebSockets |
+
+## En desarrollo: microservicios reales
+
+Estoy trabajando en reemplazar los datos simulados por microservicios reales desplegados en AWS, para que el agente diagnostique incidentes que ocurren de verdad. El agente, el prompt y la arquitectura no cambian; cambia lo que hay dentro de las cuatro herramientas.
+
+| Herramienta | Hoy | Con microservicios reales |
+|---|---|---|
+| `estado_servicio` | Lee el JSON simulado | Consulta Amazon ECS: réplicas en ejecución, versión desplegada y estado de los health checks |
+| `ultimos_logs` | Lee el JSON simulado | Consulta CloudWatch Logs del servicio |
+| `metricas` | Lee el JSON simulado | Consulta CloudWatch Metrics: latencia, errores, CPU y memoria |
+| `reiniciar_servicio` | Cambia el JSON en memoria | Llama a ECS (`UpdateService` con `forceNewDeployment`), siempre con la confirmación de una persona |
+
+Plan:
+
+1. Desplegar dos o tres microservicios pequeños (pagos, créditos e inventario) con sus dependencias reales entre ellos.
+2. Agregar un modo de fallo que se pueda activar, por ejemplo saturar créditos, para reproducir el incidente de la demo.
+3. Cambiar las herramientas a las APIs de ECS y CloudWatch, con un rol IAM de solo lectura más el permiso de reinicio sobre esos servicios.
+4. Exponer esas operaciones como herramientas MCP con AgentCore Gateway.
 
 ## Documentación
 
