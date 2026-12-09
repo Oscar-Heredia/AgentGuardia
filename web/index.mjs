@@ -74,6 +74,7 @@ async function chat(event) {
 function leerEventos(sse) {
   let respuesta = "";
   const herramientas = [];
+  let separar = false; // tras usar una herramienta, el siguiente texto va en parrafo nuevo
   for (const linea of sse.split("\n")) {
     if (!linea.startsWith("data: ")) continue;
     let evento;
@@ -83,9 +84,16 @@ function leerEventos(sse) {
       continue;
     }
     const herramienta = evento?.contentBlockStart?.start?.toolUse?.name;
-    if (herramienta) herramientas.push(herramienta);
+    if (herramienta) {
+      herramientas.push(herramienta);
+      separar = true;
+    }
     const texto = evento?.contentBlockDelta?.delta?.text;
-    if (texto) respuesta += texto;
+    if (texto) {
+      if (separar && respuesta) respuesta += "\n\n";
+      separar = false;
+      respuesta += texto;
+    }
   }
   return { respuesta: respuesta.trim(), herramientas };
 }
