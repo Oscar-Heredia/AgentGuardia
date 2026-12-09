@@ -1,0 +1,44 @@
+{
+  "pagos": {
+    "estado": {"estado": "degradado", "version": "2.14.1", "replicas": "3/3", "depende_de": ["creditos", "notificaciones"]},
+    "metricas": {"latencia_p95_ms": 3800, "tasa_errores_pct": 27.5, "cpu_pct": 41, "memoria_pct": 58, "peticiones_por_seg": 320},
+    "metricas_sanas": {"latencia_p95_ms": 210, "tasa_errores_pct": 0.3, "cpu_pct": 38, "memoria_pct": 55, "peticiones_por_seg": 330},
+    "logs": [
+      "10:41:02 ERROR POST /cobros TimeoutError: llamada a creditos excedio 3000 ms",
+      "10:41:05 WARN  reintento 2/3 hacia creditos /validar-linea",
+      "10:41:09 ERROR POST /cobros 504 Gateway Timeout (upstream: creditos)",
+      "10:41:12 ERROR circuito hacia creditos ABIERTO tras 50 fallos",
+      "10:41:20 INFO  health check OK (proceso vivo)"
+    ]
+  },
+  "inventario": {
+    "estado": {"estado": "up", "version": "5.2.0", "replicas": "2/2", "depende_de": []},
+    "metricas": {"latencia_p95_ms": 95, "tasa_errores_pct": 0.1, "cpu_pct": 22, "memoria_pct": 47, "peticiones_por_seg": 140},
+    "logs": [
+      "10:40:01 INFO  GET /stock/sku-1182 200 31 ms",
+      "10:40:15 INFO  sincronizacion con almacen completada (1,204 SKUs)",
+      "10:41:00 INFO  health check OK"
+    ]
+  },
+  "notificaciones": {
+    "estado": {"estado": "up", "version": "1.8.3", "replicas": "2/2", "depende_de": []},
+    "metricas": {"latencia_p95_ms": 160, "tasa_errores_pct": 0.4, "cpu_pct": 18, "memoria_pct": 39, "peticiones_por_seg": 60},
+    "logs": [
+      "10:39:50 INFO  cola sms: 12 mensajes pendientes",
+      "10:40:30 WARN  proveedor push respondio 429, reintento programado",
+      "10:41:00 INFO  health check OK"
+    ]
+  },
+  "creditos": {
+    "estado": {"estado": "degradado", "version": "3.0.7", "replicas": "2/2", "depende_de": []},
+    "metricas": {"latencia_p95_ms": 4200, "tasa_errores_pct": 12.0, "cpu_pct": 98, "memoria_pct": 91, "peticiones_por_seg": 310},
+    "metricas_sanas": {"latencia_p95_ms": 180, "tasa_errores_pct": 0.2, "cpu_pct": 35, "memoria_pct": 52, "peticiones_por_seg": 310},
+    "logs": [
+      "10:38:44 WARN  pool de conexiones a db-creditos agotado (50/50)",
+      "10:39:30 WARN  GC pausa de 1.8 s, memoria al 91 %",
+      "10:40:12 ERROR consulta /validar-linea excedio 4000 ms",
+      "10:41:01 ERROR OutOfMemory cercano: heap 1.82 GB de 2 GB",
+      "10:41:18 WARN  despliegue 3.0.7 hace 2 h cambio el tamano del cache"
+    ]
+  }
+}
