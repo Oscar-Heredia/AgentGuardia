@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asistente de guardia · AgentCore</title>
+<style>
+  :root { --fondo: #f5f6f8; --tinta: #16191f; --gris: #5f6b7a; --borde: #d9dde3; --marino: #0d366b; --azul: #2a78d6; --ambar: #fef7e6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--fondo); color: var(--tinta); }
+  header { background: var(--marino); color: #fff; padding: 14px 20px; }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 2px 0 0; font-size: 13px; opacity: .8; }
+  main { max-width: 820px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: calc(100vh - 64px); }
+  .acceso, .sugerencias { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .sugerencias button { background: #fff; border: 1px solid var(--borde); border-radius: 16px; padding: 5px 12px; cursor: pointer; font-size: 13px; color: var(--marino); }
+  #chat { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 88%; padding: 10px 14px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .usuario { align-self: flex-end; background: var(--azul); color: #fff; }
+  .agente { align-self: flex-start; background: #fff; border: 1px solid var(--borde); }
+  .agente h3 { margin: 6px 0 2px; font-size: 15px; color: var(--marino); }
+  .herramientas { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .herramientas span { font: 12px ui-monospace, monospace; background: var(--ambar); border: 1px solid #e3a008; border-radius: 4px; padding: 1px 6px; }
+  .error { align-self: center; color: #b42318; font-size: 14px; }
+  form { display: flex; gap: 8px; position: sticky; bottom: 0; background: var(--fondo); padding: 8px 0; }
+  input, textarea { font: inherit; border: 1px solid var(--borde); border-radius: 8px; padding: 9px 12px; }
+  textarea { flex: 1; resize: none; height: 46px; }
+  button[type=submit], #nueva { background: var(--marino); color: #fff; border: 0; border-radius: 8px; padding: 0 18px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  small { color: var(--gris); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Asistente de guardia de microservicios</h1>
+  <p>Agente Strands en Amazon Bedrock AgentCore Runtime · Memory · Claude Haiku 4.5</p>
+</header>
+<main>
+  <div class="acceso">
+    <input id="codigo" type="password" placeholder="Código de acceso" autocomplete="off">
+    <button id="nueva" type="button" style="height:40px">Nueva conversación</button>
+    <small id="info"></small>
+  </div>
+  <div class="sugerencias">
+    <small>Prueba:</small>
+    <button type="button">Los clientes reportan que no pueden pagar</button>
+    <button type="button">¿Cómo está inventario?</button>
+    <button type="button">Sí, reinícialo</button>
+  </div>
+  <div id="chat"></div>
+  <form id="form">
+    <textarea id="mensaje" maxlength="500" placeholder="Describe un síntoma… (Enter para enviar)"></textarea>
+    <button type="submit">Enviar</button>
+  </form>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let sesion = crypto.randomUUID(); // 36 caracteres: una conversacion = una sesion de AgentCore
+  $("info").textContent = "Sesión " + sesion.slice(0, 8);
+  $("codigo").value = sessionStorage.getItem("codigo") || "";
+
+  // Markdown minimo: escapa HTML, titulos y negritas. El resto se muestra tal cual.
+  const md = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])
+    .replace(/^#{1,4} (.*)$/gm, "<h3>$1</h3>")
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/^---$/gm, "");
+
+  function agregar(clase, html) {
+    const div = document.createElement("div");
+    div.className = "msg " + clase;
+    div.innerHTML = html;
+    $("chat").appendChild(div);
+    div.scrollIntoView({ behavior: "smooth", block: "end" });
+    return div;
+  }
+
+  async function enviar(texto) {
+    texto = texto.trim();
+    if (!texto) return;
+    sessionStorage.setItem("codigo", $("codigo").value);
+    agregar("usuario", md(texto));
+    $("mensaje").value = "";
+    const boton = document.querySelector("button[type=submit]");
+    boton.disabled = true;
+    const espera = agregar("agente", "<i>Revisando servicios…</i>");
+    try {
+      const r = await fetch("chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ codigo: $("codigo").value, mensaje: texto, sesion }),
+      });
+      const datos = await r.json();
+      if (!r.ok) throw new Error(datos.error || "Error " + r.status);
+      const chips = datos.herramientas.length
+        ? '<div class="herramientas">' + datos.herramientas.map((h) => "<span>🔧 " + h + "</span>").join("") + "</div>"
+        : "";
+      espera.innerHTML = chips + md(datos.respuesta);
+    } catch (e) {
+      espera.remove();
+      agregar("error", md(e.message));
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  $("form").addEventListener("submit", (e) => { e.preventDefault(); enviar($("mensaje").value); });
+  $("mensaje").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar($("mensaje").value); }
+  });
+  document.querySelectorAll(".sugerencias button").forEach((b) => b.addEventListener("click", () => enviar(b.textContent)));
+  $("nueva").addEventListener("click", () => {
+    sesion = crypto.randomUUID();
+    $("info").textContent = "Sesión " + sesion.slice(0, 8);
+    $("chat").innerHTML = "";
+  });
+</script>
+</body>
+</html>
